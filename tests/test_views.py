@@ -98,33 +98,28 @@ def test_view_decorators(app, client):
     assert rv.data == b"Awesome"
 
 
-def test_view_provide_automatic_options_attr():
+@pytest.mark.parametrize(
+    ("config_value", "attr_value", "status"),
+    [(True, False, 405), (False, True, 200)],
+)
+def test_view_provide_automatic_options_attr(config_value, attr_value, status):
     app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = config_value
 
-    class Index1(flask.views.View):
-        provide_automatic_options = False
+    class Index(flask.views.View):
+        provide_automatic_options = attr_value
 
         def dispatch_request(self):
             return "Hello World!"
 
-    app.add_url_rule("/", view_func=Index1.as_view("index"))
+    app.add_url_rule("/", view_func=Index.as_view("index"))
     c = app.test_client()
     rv = c.open("/", method="OPTIONS")
-    assert rv.status_code == 405
+    assert rv.status_code == status
 
-    app = flask.Flask(__name__)
-
-    class Index2(flask.views.View):
-        methods = ["OPTIONS"]
-        provide_automatic_options = True
-
-        def dispatch_request(self):
-            return "Hello World!"
-
-    app.add_url_rule("/", view_func=Index2.as_view("index"))
-    c = app.test_client()
-    rv = c.open("/", method="OPTIONS")
-    assert sorted(rv.allow) == ["OPTIONS"]
+    if status == 200:
+        assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
+        assert rv.data == b""
 
     app = flask.Flask(__name__)
 

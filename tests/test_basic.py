@@ -67,26 +67,25 @@ def test_method_route_no_methods(app):
         app.get("/", methods=["GET", "POST"])
 
 
-def test_provide_automatic_options_attr():
+@pytest.mark.parametrize(
+    ("config_value", "attr_value", "status"),
+    [(True, False, 405), (False, True, 200)],
+)
+def test_provide_automatic_options_attr(config_value, attr_value, status):
     app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = config_value
 
     def index():
         return "Hello World!"
 
-    index.provide_automatic_options = False
+    index.provide_automatic_options = attr_value
     app.route("/")(index)
     rv = app.test_client().open("/", method="OPTIONS")
-    assert rv.status_code == 405
+    assert rv.status_code == status
 
-    app = flask.Flask(__name__)
-
-    def index2():
-        return "Hello World!"
-
-    index2.provide_automatic_options = True
-    app.route("/", methods=["OPTIONS"])(index2)
-    rv = app.test_client().open("/", method="OPTIONS")
-    assert sorted(rv.allow) == ["OPTIONS"]
+    if status == 200:
+        assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
+        assert rv.data == b""
 
 
 def test_provide_automatic_options_kwarg(app, client):
@@ -96,6 +95,9 @@ def test_provide_automatic_options_kwarg(app, client):
     def more():
         return flask.request.method
 
+    def enabled():
+        return flask.request.method
+
     app.add_url_rule("/", view_func=index, provide_automatic_options=False)
     app.add_url_rule(
         "/more",
@@ -103,6 +105,8 @@ def test_provide_automatic_options_kwarg(app, client):
         methods=["GET", "POST"],
         provide_automatic_options=False,
     )
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+    app.add_url_rule("/enabled", view_func=enabled, provide_automatic_options=True)
     assert client.get("/").data == b"GET"
 
     rv = client.post("/")
@@ -124,6 +128,10 @@ def test_provide_automatic_options_kwarg(app, client):
 
     rv = client.open("/more", method="OPTIONS")
     assert rv.status_code == 405
+
+    rv = client.open("/enabled", method="OPTIONS")
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
+    assert rv.data == b""
 
 
 def test_request_dispatching(app, client):
