@@ -126,6 +126,39 @@ def test_provide_automatic_options_kwarg(app, client):
     assert rv.status_code == 405
 
 
+def test_provide_automatic_options_kwarg_with_config_disabled():
+    """Explicitly enabling provide_automatic_options via kwarg should work
+    even when the PROVIDE_AUTOMATIC_OPTIONS config is False."""
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index():
+        return "Hello World!"
+
+    app.add_url_rule("/", view_func=index, provide_automatic_options=True)
+    c = app.test_client()
+    rv = c.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert "GET" in rv.allow
+
+
+def test_provide_automatic_options_attr_with_config_disabled():
+    """Explicitly enabling provide_automatic_options via function attribute
+    should work even when the PROVIDE_AUTOMATIC_OPTIONS config is False."""
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index():
+        return "Hello World!"
+
+    index.provide_automatic_options = True
+    app.route("/")(index)
+    c = app.test_client()
+    rv = c.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert "GET" in rv.allow
+
+
 def test_request_dispatching(app, client):
     @app.route("/")
     def index():
