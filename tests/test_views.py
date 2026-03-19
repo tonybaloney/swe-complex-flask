@@ -115,7 +115,6 @@ def test_view_provide_automatic_options_attr():
     app = flask.Flask(__name__)
 
     class Index2(flask.views.View):
-        methods = ["OPTIONS"]
         provide_automatic_options = True
 
         def dispatch_request(self):
@@ -124,7 +123,7 @@ def test_view_provide_automatic_options_attr():
     app.add_url_rule("/", view_func=Index2.as_view("index"))
     c = app.test_client()
     rv = c.open("/", method="OPTIONS")
-    assert sorted(rv.allow) == ["OPTIONS"]
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
 
     app = flask.Flask(__name__)
 

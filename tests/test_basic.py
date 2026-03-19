@@ -84,9 +84,9 @@ def test_provide_automatic_options_attr():
         return "Hello World!"
 
     index2.provide_automatic_options = True
-    app.route("/", methods=["OPTIONS"])(index2)
+    app.route("/")(index2)
     rv = app.test_client().open("/", method="OPTIONS")
-    assert sorted(rv.allow) == ["OPTIONS"]
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
 
 
 def test_provide_automatic_options_kwarg(app, client):
@@ -124,6 +124,56 @@ def test_provide_automatic_options_kwarg(app, client):
 
     rv = client.open("/more", method="OPTIONS")
     assert rv.status_code == 405
+
+
+def test_provide_automatic_options_config_disabled():
+    """When PROVIDE_AUTOMATIC_OPTIONS config is False, explicitly setting
+    provide_automatic_options=True on a route should still enable automatic
+    OPTIONS responses for that route.
+    """
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index():
+        return "Hello World!"
+
+    def other():
+        return "Other"
+
+    # Explicitly enable for this route despite config being False.
+    app.add_url_rule("/", view_func=index, provide_automatic_options=True)
+    # This route should not have automatic OPTIONS since config is False.
+    app.add_url_rule("/other", view_func=other)
+
+    client = app.test_client()
+
+    # The explicitly enabled route should respond to OPTIONS.
+    rv = client.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
+
+    # The other route should not respond to OPTIONS.
+    rv = client.open("/other", method="OPTIONS")
+    assert rv.status_code == 405
+
+
+def test_provide_automatic_options_attr_config_disabled():
+    """When PROVIDE_AUTOMATIC_OPTIONS config is False, setting the attribute
+    on the view function should still enable automatic OPTIONS responses.
+    """
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index():
+        return "Hello World!"
+
+    index.provide_automatic_options = True
+    app.route("/")(index)
+
+    client = app.test_client()
+    rv = client.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
 
 
 def test_request_dispatching(app, client):
