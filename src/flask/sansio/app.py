@@ -635,11 +635,15 @@ class App(Scaffold):
             )
 
         if provide_automatic_options is None:
+            provide_automatic_options = False
+
             if "OPTIONS" not in methods and self.config["PROVIDE_AUTOMATIC_OPTIONS"]:
                 provide_automatic_options = True
-                required_methods.add("OPTIONS")
-            else:
-                provide_automatic_options = False
+        elif provide_automatic_options and "OPTIONS" not in methods:
+            required_methods.add("OPTIONS")
+
+        if provide_automatic_options:
+            required_methods.add("OPTIONS")
 
         # Add the required methods now.
         methods |= required_methods

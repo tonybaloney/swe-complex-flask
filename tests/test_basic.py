@@ -79,14 +79,16 @@ def test_provide_automatic_options_attr():
     assert rv.status_code == 405
 
     app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
 
     def index2():
         return "Hello World!"
 
     index2.provide_automatic_options = True
-    app.route("/", methods=["OPTIONS"])(index2)
+    app.route("/")(index2)
     rv = app.test_client().open("/", method="OPTIONS")
-    assert sorted(rv.allow) == ["OPTIONS"]
+    assert rv.status_code == 200
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
 
 
 def test_provide_automatic_options_kwarg(app, client):
@@ -124,6 +126,15 @@ def test_provide_automatic_options_kwarg(app, client):
 
     rv = client.open("/more", method="OPTIONS")
     assert rv.status_code == 405
+
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+    client = app.test_client()
+
+    app.add_url_rule("/kwarg", view_func=index, provide_automatic_options=True)
+    rv = client.open("/kwarg", method="OPTIONS")
+    assert rv.status_code == 200
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
 
 
 def test_request_dispatching(app, client):
