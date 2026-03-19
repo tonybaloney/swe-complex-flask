@@ -89,6 +89,40 @@ def test_provide_automatic_options_attr():
     assert sorted(rv.allow) == ["OPTIONS"]
 
 
+def test_provide_automatic_options_enabled_kwarg_config_disabled():
+    """When the config disables automatic OPTIONS but a route explicitly
+    enables it via kwarg, OPTIONS should still work for that route."""
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    @app.route("/", provide_automatic_options=True)
+    def index():
+        return "Hello World!"
+
+    client = app.test_client()
+    rv = client.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
+
+
+def test_provide_automatic_options_enabled_attr_config_disabled():
+    """When the config disables automatic OPTIONS but a view function
+    attribute enables it, OPTIONS should still work for that route."""
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index():
+        return "Hello World!"
+
+    index.provide_automatic_options = True
+    app.route("/")(index)
+
+    client = app.test_client()
+    rv = client.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS"]
+
+
 def test_provide_automatic_options_kwarg(app, client):
     def index():
         return flask.request.method
