@@ -88,6 +88,20 @@ def test_provide_automatic_options_attr():
     rv = app.test_client().open("/", method="OPTIONS")
     assert sorted(rv.allow) == ["OPTIONS"]
 
+    # Setting the attr to True should enable automatic options even
+    # when the config is disabled, adding OPTIONS to the methods.
+    app = flask.Flask(__name__)
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index3():
+        return "Hello World!"
+
+    index3.provide_automatic_options = True
+    app.route("/")(index3)
+    rv = app.test_client().open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert "GET" in rv.allow
+
 
 def test_provide_automatic_options_kwarg(app, client):
     def index():
@@ -124,6 +138,20 @@ def test_provide_automatic_options_kwarg(app, client):
 
     rv = client.open("/more", method="OPTIONS")
     assert rv.status_code == 405
+
+
+def test_provide_automatic_options_kwarg_enable(app, client):
+    """Passing provide_automatic_options=True should enable automatic
+    options even when the config is disabled."""
+    app.config["PROVIDE_AUTOMATIC_OPTIONS"] = False
+
+    def index():
+        return flask.request.method
+
+    app.add_url_rule("/", view_func=index, provide_automatic_options=True)
+    rv = client.open("/", method="OPTIONS")
+    assert rv.status_code == 200
+    assert "GET" in rv.allow
 
 
 def test_request_dispatching(app, client):
